@@ -101,7 +101,8 @@ input{font:700 20px "Baloo 2",sans-serif;padding:10px 14px;border:3px solid var(
 window.onerror=function(m,u,l,c){if(/ResizeObserver|^Script error/.test(m))return;var d=document.getElementById('oops')||document.createElement('div');d.id='oops';d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99;background:#fff;color:#3b1f4a;padding:10px;font:15px sans-serif;text-align:center';d.textContent='The game hit a snag. Please send this to GrayRose Creations: '+m+' (line '+l+':'+c+')';document.body.appendChild(d)};
 </script>
 <script>
-{
+/* Keep this a function, not a bare { } block: Safari loses variables that functions inside a bare block use */
+(function(){'use strict';
 const $=i=>document.getElementById(i),stage=$('stage'),dlg=$('dlg');
 /* Safari before 15.4 has no pop-up dialogs, so make a plain one */
 if(!dlg.showModal){if(!('open' in dlg))Object.defineProperty(dlg,'open',{get:()=>dlg.hasAttribute('open')});dlg.className='plaindlg';dlg.showModal=()=>dlg.setAttribute('open','');dlg.close=()=>dlg.removeAttribute('open')}
@@ -388,7 +389,7 @@ const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=
 const boot=d=>{load(d);home();if(!S.ready)start()};
 dlg.addEventListener('cancel',e=>{if(!S.ready)e.preventDefault();else if($('nm')){S.lion.name=S.lion.name||'Teacher';S.me=S.lion.name;S.cubs.forEach((k,i)=>k.name=k.name||CUBS[i].name);save();home()}});
 hot&&hot.ready?hot.ready(boot):boot(hot&&hot.data);
-}
+})();
 </script>
 </body>
 </html>
