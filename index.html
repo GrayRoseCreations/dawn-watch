@@ -84,6 +84,19 @@ input{font:700 20px "Baloo 2",sans-serif;padding:10px 14px;border:3px solid var(
 .dust{width:22px;height:22px;border-radius:50%;background:#fff3d8;animation:dust .5s forwards}@keyframes dust{to{transform:translate(-30px,-22px) scale(1.7);opacity:0}}
 .hy{position:absolute;width:23%;transition:transform .8s ease-in,opacity .8s}.hy.off{transform:translateX(420px) scaleX(-1);opacity:0}
 #pv{padding-top:22px}
+.np *{pointer-events:none}.tally{right:12px;bottom:40px;background:var(--plum);color:#fff;border-radius:18px;padding:9px 16px;font-weight:700;z-index:6}
+.num{background:var(--plum);color:#fff;border-radius:50%;width:34px;height:34px;display:grid;place-items:center;font-weight:800}
+.card{background:var(--plum);border-radius:18px;padding:8px;border:4px solid #ffd15c}.card span{display:none}.card.up{background:#fff6e6}.card.up span{display:block}
+.pawbtn{position:absolute;bottom:100px;width:36%;max-width:190px;height:120px;border-radius:30px;background:#7a4a8f;padding:18px;z-index:5;touch-action:none}.pawbtn svg{height:100%;margin:auto;pointer-events:none}.pawbtn.on{background:#ff7a5c;box-shadow:0 0 0 6px #fff3c4}
+.hold,.bin{bottom:46px;width:42%;padding:14px 4px;text-align:center;border-radius:20px;background:#fff6e6d9;font-weight:700}.hold{bottom:88px}.bin{color:#fff;bottom:88px}
+#sky2{position:absolute;top:0;right:0;bottom:0;left:0;background:#17123ed9}.stbtn{position:absolute;width:60px;height:60px;margin:-30px;background:none;padding:10px;z-index:3;transition:transform .15s}.stbtn svg{width:100%}.stbtn.on{transform:scale(1.7)}
+.hedge{position:absolute;background:#5f6b2e;border-radius:5px;box-shadow:inset 0 2px 0 #97a052}
+.hole{position:absolute;background:none;padding:0;overflow:hidden;touch-action:none}.hole *{pointer-events:none}.hole .who{position:absolute;left:18%;width:64%;top:100%;transition:top .13s}.hole.up .who{top:2%}.hole .bsh{position:absolute;left:0;right:0;bottom:-4%}
+.cardy{width:84px;height:84px;background:#fff6e6;border-radius:18px;padding:8px}.fork{position:absolute;background:#d9b46ce6;border-radius:26px;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;border:4px solid #fff3c4}.fork span{width:42%;max-width:74px}
+.leak{position:absolute;width:72px;height:72px;background:none;padding:0;z-index:4;touch-action:none;visibility:hidden}.leak.on{visibility:visible}.leak svg{pointer-events:none;overflow:visible}
+.vine{position:absolute;width:9px;margin-left:-4px;border-radius:5px;background:linear-gradient(90deg,#4f6b34,#8d9a4c);transform-origin:50% 0}.go #vw .vine{box-shadow:0 0 0 4px #fff3c488}
+.tile{position:absolute;padding:0;background:none}.tile svg{width:100%}
+#hp{left:0;right:0;top:78px;display:flex;justify-content:center;z-index:5}#hp i{width:44px;height:16px;margin:0 3px;border-radius:8px;background:#fff8}#hp i.on{background:#c43c52}
 .zone{position:absolute;top:0;bottom:0}.lvl{font-weight:800;font-size:20px;margin:16px 0 0!important;text-align:left}.list button:disabled{background:#eadfd0;color:#6b5a70;cursor:default}.list button:disabled svg{filter:grayscale(1);opacity:.55}
 #prog{position:absolute;left:5%;right:5%;bottom:14px;height:16px;border-radius:9px;background:#fff9;overflow:hidden}#prog i{display:block;height:100%;width:0;background:var(--plum)}
 @media(max-height:600px){#care svg{height:28px}#tabs svg{height:30px}.big{padding:8px}}
@@ -101,6 +114,7 @@ input{font:700 20px "Baloo 2",sans-serif;padding:10px 14px;border:3px solid var(
 /* If the game breaks, say so on the page instead of leaving it blank */
 window.onerror=function(m,u,l,c){if(/ResizeObserver|^Script error/.test(m))return;var d=document.getElementById('oops')||document.createElement('div');d.id='oops';d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99;background:#fff;color:#3b1f4a;padding:10px;font:15px sans-serif;text-align:center';d.textContent='The game hit a snag. Please send this to GrayRose Creations: '+m+' (line '+l+':'+c+')';document.body.appendChild(d)};
 </script>
+<script src="games.js?v=1"></script>
 <script>
 /* Keep this a function, not a bare { } block: Safari loses variables that functions inside a bare block use */
 (function(){'use strict';
@@ -121,25 +135,39 @@ const FOODS={fish:'Fish',melon:'Melon',milk:'Milk',steak:'Steak'};
 const colors=(o,x)=>({fur:FURS[o.fur][1],dark:FURS[o.fur][2],light:FURS[o.fur][3],tuft:HAIRS[o.hair][1],eye:EYES[o.eye][1],mark:o.mark,sex:o.sex,name:o.name,...x});
 const PAWS=2;
 const NEEDS=[['food','Feed'],['clean','Bath'],['fun','Play'],['rest','Nap']];
-const SKILLS=[
+/* p is where progress in the game is saved. Every training level has its own four games. */
+const P4=['leap','glow','hush','roar'];
+const TRAIN=[[
  {k:'leap',n:'River Leap',d:'Run and jump gaps and rivers. Fall in and you lose ground!'},
  {k:'glow',n:'Firefly Song',d:'Watch the lights, then copy them'},
  {k:'hush',n:'Quiet Paws',d:'Tiptoe past a sleeping rhino'},
- {k:'roar',n:'Big Roar',d:'Roar at the right time to scare off hyenas'}];
+ {k:'roar',n:'Big Roar',d:'Roar at the right time to scare off hyenas'}],[
+ {k:'climb',n:'Cliff Climb',d:'Jump left or right to the next ledge before yours crumbles'},
+ {k:'pairs',n:'Cub Memory',d:'Find the matching animals'},
+ {k:'pounce',n:'Perfect Pounce',d:'Hold, then let go to land on the butterfly'},
+ {k:'tug',n:'Tug of War',d:'Tap left, right, left, right to out-pull a hyena'}],[
+ {k:'balance',n:'Log Balance',d:'Lean against the wind and stay on'},
+ {k:'stars',n:'Star Pictures',d:'Remember the picture in the sky and draw it'},
+ {k:'dodge',n:'Rock Slide',d:'Catch melons and dodge falling rocks'},
+ {k:'signals',n:'Quick Signals',d:'Swipe with the arrows. Red means the other way!'}]].map(l=>l.map((s,i)=>({...s,p:P4[i]})));
+/* the patrol games: name and how to play */
+const HOW={bridge:['Bridge Builder','Logs swing over the river. Tap to drop each one into the glowing space.'],seek:['Moonlight Search','Slide the moonlight around the dark. Hold it on your lost friend.'],maze:['Thorn Maze','Slide your finger to lead your friend through the maze to the pond.'],shoo:['Hyena Hide','Hyenas pop out of the bushes. Tap them, but not the friendly animals!'],
+ lanes:['The Big Chase','Slide up and down to change paths. Miss the rocks and bushes and catch up.'],tracks:['Track Detective','Look at the paw print, then pick the trail that matches it.'],sort:['Berry Sort','Tap left for red berries and right for blue. Leave toadstools alone.'],guard:['Cake Guard','Slide in a circle around the cake to block the flying mud.'],
+ dam:['Leaky Dam','Tap each leak 3 times to plug it before the water gets too high.'],swing:['Vine Swing','Tap to let go when you swing up to the right, and grab the next vine.'],pipes:['Stream Puzzle','Tap the pieces to turn them until water reaches the baby crocodile.'],boss:['Pack Leader','He looks left or right before he jumps. Tap the other side! When he is dizzy, tap fast to roar.']};
 /* t is the training level that unlocks the mission. Saved games store positions in this list, so add new ones at the end. */
 const CALLS=[
- {t:1,a:'elephant',s:'leap',q:'Elephant calf is stuck across the river!',y:'The calf is back with her mum.'},
- {t:1,a:'owl',s:'glow',q:'Owlet is lost in the dark!',y:'The fireflies led the owlet home.'},
- {t:1,a:'tortoise',s:'hush',q:'Tortoise is napping too close to a grumpy rhino!',y:'You tiptoed Tortoise to safety.'},
- {t:1,a:'giraffe',s:'roar',q:'Hyenas will not let little giraffe near the water!',y:'The giraffe can drink in peace.'},
- {t:2,a:'zebra',s:'leap',q:'Zebra foal ran off across the canyon!',y:'You caught up and brought him back.'},
- {t:2,a:'fox',s:'glow',q:'Fennec fox forgot the secret path to her den!',y:'The lights showed the way.'},
- {t:2,a:'hedgehog',s:'hush',q:'Hedgehog dropped his berries beside the rhino!',y:'Berries saved, and no one woke up.'},
- {t:2,a:'rhino',s:'roar',q:'Hyenas are after baby rhino\'s birthday cake!',y:'The cake is safe. Best birthday ever.'},
- {t:3,a:'flamingo',s:'leap',q:'A flood is coming! Warn the flamingos, fast!',y:'The whole flock flew to safety.'},
- {t:3,a:'monkey',s:'glow',q:'Little monkey is lost deep in the night forest!',y:'He is back in his family\'s tree.'},
- {t:3,a:'croc',s:'hush',q:'A baby crocodile hatched right next to the rhino!',y:'You carried the hatchling to the water.'},
- {t:3,a:'ostrich',s:'roar',q:'A huge hyena pack has circled the ostrich chicks!',y:'The pack ran away. The chicks are safe!'}];
+ {t:1,a:'elephant',g:['bridge'],q:'Elephant calf is stuck across the river!',y:'The calf is back with her mum.'},
+ {t:1,a:'owl',g:['seek'],q:'Owlet is lost in the dark!',y:'The fireflies led the owlet home.'},
+ {t:1,a:'tortoise',g:['maze'],q:'Tortoise is lost in the thorn maze!',y:'Tortoise is home at the pond.'},
+ {t:1,a:'giraffe',g:['shoo'],q:'Hyenas will not let little giraffe near the water!',y:'The giraffe can drink in peace.'},
+ {t:2,a:'zebra',g:['bridge','lanes'],q:'Zebra foal ran off across the canyon!',y:'You caught up and brought him back.'},
+ {t:2,a:'fox',g:['seek','tracks'],q:'Fennec fox forgot the secret path to her den!',y:'The lights showed the way.'},
+ {t:2,a:'hedgehog',g:['maze','sort'],q:'Hedgehog is lost and his berries are all mixed up!',y:'Hedgehog is home and his berries are sorted.'},
+ {t:2,a:'rhino',g:['shoo','guard'],q:'Hyenas are throwing mud at baby rhino\'s birthday cake!',y:'The cake is safe. Best birthday ever.'},
+ {t:3,a:'flamingo',g:['bridge','guard','dam'],q:'The old dam is leaking above the flamingos!',y:'The dam held. The flock is safe.'},
+ {t:3,a:'monkey',g:['seek','tracks','swing'],q:'Little monkey is lost deep in the night forest!',y:'He is back in his family\'s tree.'},
+ {t:3,a:'croc',g:['maze','sort','pipes'],q:'A baby crocodile\'s pond is drying up!',y:'Fresh water filled the pond again.'},
+ {t:3,a:'ostrich',g:['shoo','lanes','boss'],q:'The hyena pack leader has chased off the ostrich chicks!',y:'The pack ran away. The chicks are safe!'}];
 
 /* ---------- saved game ---------- */
 const fresh=()=>({v:3,ready:false,at:0,me:'',lion:{name:'',sex:'f',fur:1,hair:0,eye:0,mark:'none'},cur:0,sound:true,done:[],finale:false,cubs:CUBS.map(({scarf,...c})=>({...c,fav:Object.keys(FOODS)[Math.floor(rnd(0,4))],food:55,clean:45,fun:60,rest:60,sk:{leap:0,glow:0,hush:0,roar:0},rank:0}))});
@@ -240,6 +268,8 @@ const IC={
  leap:sv('<path d="M6 46Q26-6 50 34" fill="none" stroke="#5b2f6e" stroke-width="5" stroke-dasharray="7 6" stroke-linecap="round"/><path d="M16 52q2-20 15-20t15 20z" fill="#8f8aa8"/><path d="M42 30h13v13z" fill="#5b2f6e"/>'),
  glow:sv('<circle cx="30" cy="34" r="22" fill="#ffd15c" opacity=".6"/><ellipse cx="30" cy="38" rx="10" ry="14" fill="#ffb52e"/><circle cx="30" cy="20" r="8" fill="#5b2f6e"/><path d="M22 28Q4 14 6 30t16 8M38 28q18-14 16 2t-16 8" fill="#fff"/>'),
  hush:null,
+ climb:sv('<path d="M4 54V42H20V28H36V14H56V54z" fill="#a06c40"/><path d="M10 30L22 14M22 14L12 15M22 14L22 24" stroke="#5b2f6e" stroke-width="4" fill="none" stroke-linecap="round"/>'),pairs:sv('<rect x="6" y="12" width="26" height="36" rx="5" fill="#5b2f6e"/><rect x="28" y="14" width="26" height="36" rx="5" fill="#ffd15c"/><circle cx="41" cy="32" r="7" fill="#e8457a"/>'),pounce:sv('<path d="M8 46Q28 0 48 40" fill="none" stroke="#5b2f6e" stroke-width="5" stroke-dasharray="7 6"/><circle cx="48" cy="46" r="9" fill="#ff7a5c"/>'),tug:sv('<path d="M4 30H56" stroke="#a97a45" stroke-width="8"/><path d="M26 16h9v28h-9z" fill="#c43c52"/>'),
+ balance:sv('<rect x="4" y="40" width="52" height="13" rx="6" fill="#80573a"/><circle cx="30" cy="24" r="13" fill="#f0b95c"/>'),stars:sv('<path d="M10 44L24 16 42 26 52 8" stroke="#5b2f6e" stroke-width="4" fill="none"/><circle cx="10" cy="44" r="6" fill="#ffb52e"/><circle cx="24" cy="16" r="6" fill="#ffb52e"/><circle cx="42" cy="26" r="6" fill="#ffb52e"/><circle cx="52" cy="8" r="6" fill="#ffb52e"/>'),dodge:sv('<path d="M10 52Q4 28 22 20 44 10 52 32 56 50 48 54z" fill="#8f8172"/><path d="M16 12V2M30 10V2M44 12V2" stroke="#5b2f6e" stroke-width="4"/>'),signals:sv('<path d="M30 4L52 30H40V54H20V30H8z" fill="#3f8a5a"/>'),
  roar:sv('<path d="M10 22h10l14-14v44L20 38H10z" fill="#ff7a5c"/><path d="M40 20q8 10 0 20M48 12q15 18 0 36" fill="none" stroke="#5b2f6e" stroke-width="5" stroke-linecap="round"/>')};
 IC.fish=IC.food;
 const paw=(k)=>`<svg viewBox="0 0 60 60" aria-hidden="true"><g fill="${k}"><ellipse cx="30" cy="40" rx="16" ry="13"/><ellipse cx="10" cy="26" rx="6" ry="8"/><ellipse cx="23" cy="13" rx="6" ry="9"/><ellipse cx="38" cy="13" rx="6" ry="9"/><ellipse cx="51" cy="26" rx="6" ry="8"/></g></svg>`;
@@ -337,10 +367,10 @@ const pips=n=>`<span class="pips">${[0,1].map(i=>paw(i<n?'#e8457a':'#fff')).join
 const tired=()=>NEEDS.find(x=>cub()[x[0]]<20);
 const care1=()=>{const t=tired();if(t){say({food:'Snack time first!',clean:'Bath time first!',fun:'Play time first!',rest:'Nap time first!'}[t[0]]);SFX.squeak()}return t};
 const level=()=>Math.min(3,cub().rank+1);
-$('train').onclick=()=>{if(busy||care1())return;SFX.tap();const k=cub(),top=k.rank>=3;open(`<h2>${esc(k.name)}'s training</h2><p><b>${top?'All 3 levels done! Practice at level 3.':`Level ${level()} of 3`}</b></p><p>${top?'':`Fill all the paws to ${['join the Dawn Watch','unlock level 2 patrols','unlock level 3 patrols'][k.rank]}.`}</p><div class="list">${SKILLS.map((s,i)=>`<button data-i="${i}">${IC[s.k]}<span>${s.n}<small>${s.d}</small></span>${pips(k.sk[s.k])}</button>`).join('')}</div><button class="plain" id="x">Back</button>`);$('x').onclick=close;
- dlg.querySelectorAll('.list button').forEach(b=>b.onclick=()=>{const s=SKILLS[b.dataset.i];close();play(s,level(),st=>trained(s,st))})};
+$('train').onclick=()=>{if(busy||care1())return;SFX.tap();const k=cub(),top=k.rank>=3;open(`<h2>${esc(k.name)}'s training</h2><p><b>${top?'All 3 levels done! Practice at level 3.':`Level ${level()} of 3`}</b></p><p>${top?'':`New games! Fill all the paws to ${['join the Dawn Watch','unlock level 2 patrols','unlock level 3 patrols'][k.rank]}.`}</p><div class="list">${TRAIN[level()-1].map((s,i)=>`<button data-i="${i}">${IC[s.k]}<span>${s.n}<small>${s.d}</small></span>${pips(k.sk[s.p])}</button>`).join('')}</div><button class="plain" id="x">Back</button>`);$('x').onclick=close;
+ dlg.querySelectorAll('.list button').forEach(b=>b.onclick=()=>{const s=TRAIN[level()-1][b.dataset.i];close();play(s,level(),st=>trained(s,st))})};
 function tireOut(){const k=cub();NEEDS.forEach(([n])=>k[n]=Math.max(5,k[n]-Math.round(rnd(6,15))))}
-function trained(s,st){const k=cub(),was=k.sk[s.k];k.sk[s.k]=Math.min(PAWS,was+st-1);const got=k.sk[s.k];tireOut();const g=k.rank<3&&SKILLS.every(x=>k.sk[x.k]>=PAWS);if(g){k.rank++;if(k.rank<3)SKILLS.forEach(x=>k.sk[x.k]=0)}save();home();SFX.win();
+function trained(s,st){const k=cub(),was=k.sk[s.p];k.sk[s.p]=Math.min(PAWS,was+st-1);const got=k.sk[s.p];tireOut();const g=k.rank<3&&P4.every(x=>k.sk[x]>=PAWS);if(g){k.rank++;if(k.rank<3)P4.forEach(x=>k.sk[x]=0)}save();home();SFX.win();
  open(`<h2>${st===3?'Pawsome!':st===2?'Great job!':'Good try!'}</h2><div class="row">${[1,2,3].map(i=>star(i<=st)).join('')}</div><p>${st===1?'So close! Try again to earn a paw.':`${esc(k.name)} is getting better at ${s.n}.`}</p><div>${pips(got).replace('"pips"','"pips row"').replace(/<svg/g,'<svg width="40"')}</div><div class="row">${st<3&&!g?'<button class="big g" id="ag">Again</button>':''}<button class="big" id="ok">${g?'Surprise!':'Done'}</button></div>`);
  if($('ag'))$('ag').onclick=()=>{close();if(!care1())play(s,level(),z=>trained(s,z))};
  $('ok').onclick=()=>{close();if(g)graduate()}}
@@ -349,13 +379,18 @@ $('patrol').onclick=()=>{if(busy)return;SFX.tap();const best=Math.max(...S.cubs.
  if(!best){open(`<h2>Patrol</h2><p>Animals in the valley need help! Finish level 1 training with a cub to earn a scarf, then go on patrol.</p><div class="row">${CALLS.slice(0,4).map(c=>`<span style="width:72px">${FR[c.a]}</span>`).join('')}</div><button class="big" id="ok">OK</button>`);$('ok').onclick=close;return}
  if(!cub().rank){S.cur=S.cubs.findIndex(k=>k.rank===best);save();home()}
  if(care1())return;const rk=cub().rank;
- open(`<h2>${esc(cub().name)}'s patrol</h2><p>${S.done.length} of ${CALLS.length} friends helped</p>${[1,2,3].map(t=>`<p class="lvl">Level ${t}${rk<t?`: finish level ${t} training`:''}</p><div class="list">${CALLS.map((c,i)=>c.t!==t?'':`<button data-i="${i}" ${rk<t?'disabled':''} style="${S.done.includes(i)?'background:#bfead6':''}">${FR[c.a]}<span>${S.done.includes(i)?c.y:c.q}<small>${S.done.includes(i)?'Helped! ':''}${SKILLS.find(s=>s.k===c.s).n}</small></span>${IC[c.s].replace('<svg','<svg width="34"')}</button>`).join('')}</div>`).join('')}<button class="plain" id="x">Back</button>`);$('x').onclick=close;
- dlg.querySelectorAll('.list button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;close();play(SKILLS.find(s=>s.k===CALLS[i].s),CALLS[i].t+.4,st=>helped(i,st))})};
+ open(`<h2>${esc(cub().name)}'s patrol</h2><p>${S.done.length} of ${CALLS.length} friends helped</p>${[1,2,3].map(t=>`<p class="lvl">Level ${t}${rk<t?`: finish level ${t} training`:''}</p><div class="list">${CALLS.map((c,i)=>c.t!==t?'':`<button data-i="${i}" ${rk<t?'disabled':''} style="${S.done.includes(i)?'background:#bfead6':''}">${FR[c.a]}<span>${S.done.includes(i)?c.y:c.q}<small>${S.done.includes(i)?'Helped! ':''}${c.g.map(x=>HOW[x][0]).join(', ')}</small></span><span class="num">${c.g.length}</span></button>`).join('')}</div>`).join('')}<button class="plain" id="x">Back</button>`);$('x').onclick=close;
+ dlg.querySelectorAll('.list button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;close();mission(i,0,0)})};
+/* a mission plays its games one after another; the stars are the average */
+function mission(i,at,sum){const c=CALLS[i],k=c.g[at],n=c.g.length,A=c.a;open(`<h2>${HOW[k][0]}</h2>${n>1?`<p><b>Part ${at+1} of ${n}</b></p>`:''}<div class="art" style="width:120px;height:auto">${FR[A]}</div><p>${HOW[k][1]}</p><button class="big" id="ok">Go!</button><br><button class="plain" id="x">Back</button>`);$('x').onclick=()=>{close();home()};
+ $('ok').onclick=()=>{close();play({k,n:HOW[k][0],seek:A,maze:A,chase:A,trail:A,pal:A==='ostrich'?A:'giraffe'},c.t,st=>{sum+=st;if(at+1<n){SFX.good();home();busy='wait';mission(i,at+1,sum)}else helped(i,Math.round(sum/n))})}}
 function helped(i,st){const c=CALLS[i],ok=st>1,first=ok&&!S.done.includes(i);if(first)S.done.push(i);tireOut();save();home();ok?SFX.win():SFX.oops();const all=S.done.length===CALLS.length&&!S.finale;if(all){S.finale=true;save()}
- open(`<h2>${ok?'You helped!':'Almost!'}</h2><div class="art" style="width:150px">${FR[c.a]}</div><div class="row">${[1,2,3].map(n=>star(n<=st)).join('')}</div><p>${ok?c.y:'Your friend still needs you. Try once more!'}</p>${all?`<p><b>Every friend in the valley is safe. Thank you, ${esc(S.me)}!</b></p>`:''}<button class="big" id="ok">Back to the den</button>`);$('ok').onclick=close}
+ open(`<h2>${ok?'You helped!':'Almost!'}</h2><div class="art" style="width:150px">${FR[c.a]}</div><div class="row">${[1,2,3].map(n=>star(n<=st)).join('')}</div><p>${ok?c.y:'You need 2 stars to finish the rescue. Try once more!'}</p>${all?`<p><b>Every friend in the valley is safe. Thank you, ${esc(S.me)}!</b></p>`:''}<button class="big" id="ok">Back to the den</button>`);$('ok').onclick=close}
 
 /* ---------- mini games ---------- */
-/* lv: 1, 2, 3 in training; 1.4, 2.4, 3.4 on patrol */
+/* Training level 1 is below. Every other mini game is in games.js. */
+const GAMES=window.dawnGames({$,stage,say,SFX,tone,rnd,pop,spark,heart,sit,side,face,hyena,rhino,FR,IC,BG,vol,acacia,paw});
+/* lv is the training or patrol level: 1, 2 or 3 */
 function play(s,lv,done){busy='game';mini=s.k;$('foot').style.display='none';stage.className='';clearTimeout(timer);
  let over=false;const fin=st=>{if(over)return;over=true;cancelAnimationFrame(raf);timer=setTimeout(()=>{removeEventListener('keydown',key);removeEventListener('keyup',key);done(st)},900)};
  let press=()=>{},lift=()=>{};const key=e=>{if(e.code!=='Space'||e.repeat||dlg.open)return;e.preventDefault();e.type==='keydown'?press():lift()};addEventListener('keydown',key);addEventListener('keyup',key);
@@ -364,6 +399,7 @@ function play(s,lv,done){busy='game';mini=s.k;$('foot').style.display='none';sta
  const set=(bg,html,t)=>{stage.innerHTML=bg+`<div class="mini" id="mg">${html}</div><div class="abs" id="say" role="status">${t}</div>`;quit();const m=$('mg');m.onpointerdown=()=>press();m.onpointerup=m.onpointercancel=m.onpointerleave=()=>lift();return m};
  const by=(n,a,b)=>n<=a?3:n<=b?2:1;
 
+ if(GAMES[s.k]){const base={bridge:1,seek:1,maze:1,shoo:1,lanes:2,tracks:2,sort:2,guard:2}[s.k]||lv;const G={...s,lv,c,g,set,frame,fin,by,k:1+(lv-base)*.1,wait:(ms,f)=>setTimeout(()=>{if(!over)f()},ms)};GAMES[s.k](G);if(window.dawnTest)window.dawnTest(G,s.k);return}
  if(s.k==='leap'){const sky=BG('',true);
   set(sky,`<div id="wd"><div id="far"></div><div id="mid"></div><div id="wo"></div></div><div id="prog"><i></i></div>`,'Run! Tap to jump the gaps and rivers.');
   const k=Math.min(1,stage.clientWidth/560),W=stage.clientWidth/k,H=stage.clientHeight/k,G=Math.round(H*.3),wd=$('wd'),wo=$('wo');wd.style.cssText=`width:${W}px;height:${H}px;transform:scale(${k})`;
@@ -422,7 +458,7 @@ function play(s,lv,done){busy='game';mini=s.k;$('foot').style.display='none';sta
 /* ---------- go ---------- */
 const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>S);
 const boot=d=>{load(d);home();if(!S.ready)start()};
-dlg.addEventListener('cancel',e=>{if(!S.ready)e.preventDefault();else if($('nm')){S.lion.name=S.lion.name||'Teacher';S.me=S.lion.name;S.cubs.forEach((k,i)=>k.name=k.name||CUBS[i].name);save();home()}});
+dlg.addEventListener('cancel',e=>{if(!S.ready)e.preventDefault();else if(busy==='wait')setTimeout(home);else if($('nm')){S.lion.name=S.lion.name||'Teacher';S.me=S.lion.name;S.cubs.forEach((k,i)=>k.name=k.name||CUBS[i].name);save();home()}});
 hot&&hot.ready?hot.ready(boot):boot(hot&&hot.data);
 })();
 </script>
